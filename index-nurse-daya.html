@@ -1,0 +1,1060 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Nurse Daya 💙</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+      touch-action: none;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    #wrapper {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    /* ── Screens ── */
+    .screen {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+    .screen.active { display: flex; }
+
+    /* Title screen */
+    #title-screen {
+      background: linear-gradient(180deg, #87ceeb 0%, #fdb97d 60%, #e07b39 100%);
+    }
+    #title-screen h1 {
+      font-size: clamp(2rem, 8vw, 3.2rem);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 3px 3px 0 #7b1a1a, -1px -1px 0 #7b1a1a;
+      line-height: 1.1;
+    }
+    #title-screen p {
+      color: #fff;
+      font-size: clamp(0.8rem, 3.5vw, 1rem);
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+      max-width: 320px;
+    }
+    .avatar-circle {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      object-fit: cover;
+      object-position: center center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .start-btn {
+      background: #7b1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      padding: 14px 40px;
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #3d0d0d;
+      letter-spacing: 0.5px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .start-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3d0d0d; }
+
+    /* Game over screen */
+    #gameover-screen { background: rgba(0,0,0,0.85); }
+    #gameover-screen h2 { color: #ff4444; font-size: clamp(1.8rem,7vw,2.8rem); font-weight:900; }
+    #gameover-screen p  { color: #fff; font-size: clamp(0.8rem,3vw,1rem); }
+
+    /* Win screen */
+    #win-screen {
+      background: linear-gradient(135deg, #fff0f5 0%, #e8f4ff 100%);
+    }
+    #win-screen h2 { color: #7b1a1a; font-size: clamp(1.6rem,6vw,2.4rem); font-weight:900; }
+    #win-screen p  { color: #444; font-size: clamp(0.8rem,3vw,1rem); max-width:300px; }
+    .win-hearts { font-size: 2.5rem; letter-spacing: 4px; }
+    #patient-scene {
+      font-size: clamp(2.5rem, 10vw, 4rem);
+      display: flex; gap: 12px; align-items: center;
+    }
+
+    /* Level banner */
+    #level-banner {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      background: rgba(0,0,0,0.6);
+      flex-direction: column;
+      gap: 8px;
+    }
+    #level-banner.show { display: flex; }
+    #level-banner h2 { color: #ffd700; font-size: clamp(1.6rem,7vw,2.4rem); font-weight:900; text-shadow: 2px 2px 0 #000; }
+    #level-banner p  { color: #fff; font-size: clamp(0.75rem,3vw,0.95rem); }
+  </style>
+</head>
+<body>
+<div id="wrapper">
+  <canvas id="c"></canvas>
+
+  <!-- Title screen -->
+  <div id="title-screen" class="screen active">
+    <img id="daya-avatar" class="avatar-circle" src="" alt="Nurse Daya" />
+    <h1>Nurse Daya 💙</h1>
+    <p>Help Nurse Daya dash through McAllen and the hospital to deliver a heart to her ICU patient!</p>
+    <button class="start-btn" id="start-btn">▶ START GAME</button>
+    <p style="font-size:0.7rem;color:rgba(255,255,255,0.7);margin-top:4px">RGV · McAllen, TX</p>
+  </div>
+
+  <!-- Level banner -->
+  <div id="level-banner">
+    <h2 id="banner-title"></h2>
+    <p id="banner-sub"></p>
+  </div>
+
+  <!-- Game Over screen -->
+  <div id="gameover-screen" class="screen">
+    <div style="font-size:3rem">💔</div>
+    <h2>Game Over</h2>
+    <p>The patient is still waiting...<br>Try again, Nurse Daya!</p>
+    <button class="start-btn" id="retry-btn">🔄 Try Again</button>
+  </div>
+
+  <!-- Win screen -->
+  <div id="win-screen" class="screen">
+    <div class="win-hearts">💙💙💙</div>
+    <div id="patient-scene">👩‍⚕️ 💙 🛏️</div>
+    <h2>Heart Delivered!</h2>
+    <p>Heart Delivered! The patient is going to be okay 🌻</p>
+    <button class="start-btn" id="play-again-btn" style="background:#1a6b9a;box-shadow:0 4px 0 #0d3d5c">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════
+//  CANVAS SETUP
+// ════════════════════════════════════════════════════════
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const GAME_W = 400;   // logical game width
+const GAME_H = 240;   // logical game height
+let scale = 1;
+
+function resize() {
+  const ww = window.innerWidth, wh = window.innerHeight;
+  scale = Math.min(ww / GAME_W, wh / GAME_H);
+  canvas.width  = GAME_W;
+  canvas.height = GAME_H;
+  canvas.style.width  = Math.floor(GAME_W * scale) + 'px';
+  canvas.style.height = Math.floor(GAME_H * scale) + 'px';
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ════════════════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════════════════
+const GRAVITY    = 0.45;
+const JUMP_FORCE = -9.5;
+const SPEED      = 2.8;
+const TILE       = 16;
+const MAX_LIVES  = 3;
+
+// ════════════════════════════════════════════════════════
+//  PIXEL ART SPRITES  (drawn on canvas via pixel arrays)
+// ════════════════════════════════════════════════════════
+// Each sprite is a 16×20 pixel grid stored as color strings
+// Colors: '#' hex. '.' = transparent
+const DAYA_STAND = [
+  // row 0-3: hair (blonde #d4a017) and face (#c8845a)
+  '....yyyy....',
+  '...yyyyyy...',
+  '..yybbyyyy..',
+  '..ybBByyyy..',
+  // row 4-6: face
+  '..yccccyyy..',
+  '..ycBcBcyy..',
+  '..ycccccyy..',
+  // row 7: neck
+  '....cccc....',
+  // row 8-13: maroon scrubs (#7b1a1a)
+  '...mmmmmm...',
+  '..mmmmmmm...',
+  '..mmmmmmm...',
+  '.mmmmmmmm...',
+  '..mmmmmmm...',
+  '..mmmmmmm...',
+  // row 14-16: legs (#c8845a skin / maroon pants)
+  '..mcc.ccm...',
+  '..mcc.ccm...',
+  '..mcc.ccm...',
+  // row 17-19: shoes (#e040fb purple)
+  '..ppp.ppp...',
+  '..ppp.ppp...',
+  '............',
+];
+
+// Palette
+const PAL = {
+  y: '#d4a820', // blonde hair
+  c: '#c8845a', // skin
+  B: '#4a2000', // eyes / hair dark
+  b: '#fff',    // eye white
+  m: '#7b1a1a', // maroon scrubs
+  p: '#9c27b0', // purple shoes
+  '.': null,
+};
+
+function drawSprite(grid, x, y, pw = 2) {
+  grid.forEach((row, ry) => {
+    [...row].forEach((ch, rx) => {
+      const color = PAL[ch];
+      if (!color) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(x + rx * pw, y + ry * pw, pw, pw);
+    });
+  });
+}
+
+// Simple heart pickup sprite
+function drawHeart(x, y, size = 12) {
+  ctx.fillStyle = '#e91e8c';
+  ctx.font = `${size}px serif`;
+  ctx.fillText('💙', x, y);
+}
+
+// ════════════════════════════════════════════════════════
+//  GAME STATE
+// ════════════════════════════════════════════════════════
+let gameState   = 'title';  // title | playing | gameover | win
+let currentLevel = 1;
+let lives        = MAX_LIVES;
+let score        = 0;
+let invincible   = 0;  // frames of invincibility after hit
+let heartCollected = false;
+let levelComplete  = false;
+let animFrame      = 0;
+
+// Player
+const player = {
+  x: 32, y: 160,
+  w: 14, h: 24,
+  vx: 0, vy: 0,
+  onGround: false,
+  facing: 1,   // 1=right, -1=left
+  frame: 0,
+  frameTimer: 0,
+};
+
+// Camera
+let camX = 0;
+
+// ════════════════════════════════════════════════════════
+//  LEVEL DATA
+// ════════════════════════════════════════════════════════
+// Platforms: {x, y, w, h}
+// Enemies:   {x, y, w:14, h:14, vx, type}
+// Collectibles: {x, y, collected}
+// Goal: {x, y}
+
+const LEVELS = [
+
+  // ── LEVEL 1 : McAllen Street ──────────────────────────
+  {
+    name: 'McAllen, TX',
+    sub: 'RGV Streets — Get to the hospital!',
+    width: 1600,
+    bgDraw: drawLevel1BG,
+    platforms: [
+      // Ground
+      {x:0,   y:210, w:400, h:30},
+      {x:420, y:210, w:300, h:30},
+      {x:750, y:210, w:400, h:30},
+      {x:1180,y:210, w:420, h:30},
+      // Floating platforms
+      {x:140, y:168, w:60,  h:10},
+      {x:280, y:148, w:60,  h:10},
+      {x:460, y:160, w:70,  h:10},
+      {x:600, y:140, w:60,  h:10},
+      {x:800, y:155, w:80,  h:10},
+      {x:960, y:145, w:60,  h:10},
+      {x:1080,y:160, w:70,  h:10},
+      {x:1250,y:150, w:80,  h:10},
+      {x:1380,y:165, w:80,  h:10},
+    ],
+    enemies: [
+      {x:300,  y:196, w:14, h:14, vx:1,   type:'blob', startX:260,  endX:360},
+      {x:500,  y:196, w:14, h:14, vx:-1,  type:'blob', startX:440,  endX:560},
+      {x:820,  y:196, w:14, h:14, vx:1,   type:'blob', startX:780,  endX:900},
+      {x:1000, y:196, w:14, h:14, vx:-1,  type:'cart', startX:960,  endX:1060},
+      {x:1200, y:196, w:14, h:14, vx:1,   type:'blob', startX:1180, endX:1300},
+      {x:1380, y:196, w:14, h:14, vx:-1,  type:'cart', startX:1300, endX:1460},
+    ],
+    heart: null,
+    goal: {x: 1530, y: 178},
+  },
+
+  // ── LEVEL 2 : Hospital Hallway ────────────────────────
+  {
+    name: 'Heart Hospital',
+    sub: 'ICU Hallway — Find the heart!',
+    width: 1400,
+    bgDraw: drawLevel2BG,
+    platforms: [
+      // Ground
+      {x:0,   y:210, w:350, h:30},
+      {x:380, y:210, w:300, h:30},
+      {x:710, y:210, w:350, h:30},
+      {x:1090,y:210, w:310, h:30},
+      // Platforms / ledges
+      {x:100, y:170, w:70,  h:10},
+      {x:250, y:155, w:60,  h:10},
+      {x:440, y:165, w:70,  h:10},
+      {x:580, y:148, w:80,  h:10},
+      {x:760, y:160, w:70,  h:10},
+      {x:900, y:145, w:80,  h:10},
+      {x:1050,y:158, w:70,  h:10},
+      {x:1200,y:165, w:80,  h:10},
+    ],
+    enemies: [
+      {x:180, y:196, w:14, h:14, vx:1,  type:'germ',  startX:140, endX:230},
+      {x:420, y:196, w:14, h:14, vx:-1, type:'germ',  startX:390, endX:480},
+      {x:650, y:196, w:14, h:14, vx:1,  type:'cart',  startX:620, endX:720},
+      {x:850, y:196, w:14, h:14, vx:-1, type:'germ',  startX:800, endX:930},
+      {x:1050,y:196, w:14, h:14, vx:1,  type:'cart',  startX:1010,endX:1110},
+      {x:1220,y:196, w:14, h:14, vx:-1, type:'germ',  startX:1180,endX:1280},
+    ],
+    heart: {x: 700, y: 130, collected: false},
+    goal:  {x: 1340, y: 178},
+  },
+];
+
+let level = null;  // current level object (deep copy)
+
+// ════════════════════════════════════════════════════════
+//  BACKGROUND DRAWING
+// ════════════════════════════════════════════════════════
+
+function drawLevel1BG(cx) {
+  const W = GAME_W, H = GAME_H;
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0,0,0,H*0.6);
+  sky.addColorStop(0,'#5bc8f5');
+  sky.addColorStop(1,'#fdb97d');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,W,H);
+
+  // Sun
+  ctx.fillStyle = '#FFE033';
+  ctx.beginPath();
+  ctx.arc(W*0.8 - (cx*0.05 % W), 30, 22, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,224,51,0.3)';
+  ctx.beginPath();
+  ctx.arc(W*0.8 - (cx*0.05 % W), 30, 32, 0, Math.PI*2);
+  ctx.fill();
+
+  // Mountains / hills (parallax 0.2)
+  ctx.fillStyle = '#c8a26a';
+  drawHill(60  - cx*0.15, 160, 120, 50);
+  drawHill(240 - cx*0.15, 155, 100, 45);
+  drawHill(350 - cx*0.15, 162, 130, 55);
+  drawHill(500 - cx*0.15, 158, 110, 48);
+
+  // Road / ground color
+  ctx.fillStyle = '#b5a07a';
+  ctx.fillRect(0, 200, W, H-200);
+  ctx.fillStyle = '#a09060';
+  ctx.fillRect(0, 208, W, 4);
+
+  // McAllen sign (parallax 0.4)
+  drawSign(280 - cx*0.4, 148);
+  drawSign(900 - cx*0.4, 148);
+
+  // Palm trees (parallax 0.6)
+  drawPalm(80  - cx*0.6, 170);
+  drawPalm(200 - cx*0.6, 165);
+  drawPalm(420 - cx*0.6, 172);
+  drawPalm(620 - cx*0.6, 168);
+  drawPalm(800 - cx*0.6, 170);
+  drawPalm(1000- cx*0.6, 165);
+  drawPalm(1200- cx*0.6, 170);
+
+  // Ground stripe
+  ctx.fillStyle = '#8a7a50';
+  ctx.fillRect(0, 210, W, 2);
+}
+
+function drawLevel2BG(cx) {
+  const W = GAME_W, H = GAME_H;
+
+  // Ceiling
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(0,0,W,20);
+
+  // Wall
+  ctx.fillStyle = '#f5f5f0';
+  ctx.fillRect(0,20,W,H-20);
+
+  // Floor tiles
+  ctx.fillStyle = '#dcdcdc';
+  ctx.fillRect(0,200,W,H-200);
+  for (let tx = (-(cx*0.8) % 32); tx < W+32; tx+=32) {
+    ctx.strokeStyle = '#ccc';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(tx, 200, 32, H-200);
+  }
+
+  // Wall tiles
+  const wallOff = -(cx * 0.8) % 48;
+  for (let tx = wallOff; tx < W+48; tx+=48) {
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(tx, 20, 48, 60);
+    ctx.strokeRect(tx+24, 80, 48, 60);
+  }
+
+  // Doors
+  drawDoor(120 - cx*0.8, 140);
+  drawDoor(360 - cx*0.8, 140);
+  drawDoor(600 - cx*0.8, 140);
+  drawDoor(840 - cx*0.8, 140);
+  drawDoor(1080- cx*0.8, 140);
+
+  // Ceiling lights
+  for (let lx = 80 - (cx*0.8 % 120); lx < W; lx+=120) {
+    ctx.fillStyle = '#fffbe0';
+    ctx.fillRect(lx-16, 18, 32, 6);
+    ctx.fillStyle = 'rgba(255,251,200,0.3)';
+    ctx.fillRect(lx-20, 24, 40, 20);
+  }
+
+  // Heart monitor on wall
+  drawMonitor(500 - cx*0.8, 80);
+  drawMonitor(900 - cx*0.8, 80);
+
+  // Baseboard
+  ctx.fillStyle = '#b0b0b0';
+  ctx.fillRect(0, 198, W, 3);
+}
+
+// ── BG helper shapes ───────────────────────────────────
+function drawHill(x, y, w, h) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, w/2, h/2, 0, Math.PI, 0);
+  ctx.fill();
+}
+
+function drawPalm(x, y) {
+  if (x < -30 || x > GAME_W+30) return;
+  // trunk
+  ctx.fillStyle = '#8B6914';
+  ctx.fillRect(x-3, y-40, 6, 40);
+  // leaves
+  ctx.fillStyle = '#2d7a2d';
+  [[0,-44,28,10],[-18,-36,20,8],[18,-36,20,8],[-10,-50,18,8],[10,-50,18,8]].forEach(([lx,ly,lw,lh])=>{
+    ctx.save();
+    ctx.translate(x+lx,y+ly);
+    ctx.rotate(lx*0.04);
+    ctx.fillRect(-lw/2,-lh/2,lw,lh);
+    ctx.restore();
+  });
+  // coconuts
+  ctx.fillStyle = '#8B6914';
+  ctx.beginPath(); ctx.arc(x-4, y-38, 3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+4, y-38, 3, 0, Math.PI*2); ctx.fill();
+}
+
+function drawSign(x, y) {
+  if (x < -120 || x > GAME_W+20) return;
+  // Post
+  ctx.fillStyle = '#888';
+  ctx.fillRect(x+34, y, 4, 30);
+  // Board
+  ctx.fillStyle = '#1565C0';
+  ctx.fillRect(x, y-20, 72, 22);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 6px sans-serif';
+  ctx.fillText('McALLEN', x+8, y-10);
+  ctx.font = '5px sans-serif';
+  ctx.fillText('RGV ♥ TEXAS', x+6, y-3);
+}
+
+function drawDoor(x, y) {
+  if (x < -60 || x > GAME_W+20) return;
+  ctx.fillStyle = '#aed6f1';
+  ctx.fillRect(x, y, 32, 70);
+  ctx.strokeStyle = '#5b9bd5';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, 32, 70);
+  // window
+  ctx.fillStyle = '#d6eaf8';
+  ctx.fillRect(x+8, y+8, 16, 14);
+  // handle
+  ctx.fillStyle = '#888';
+  ctx.fillRect(x+24, y+38, 4, 4);
+  // room number
+  ctx.fillStyle = '#1a5276';
+  ctx.font = 'bold 6px sans-serif';
+  ctx.fillText('ICU', x+8, y+30);
+}
+
+function drawMonitor(x, y) {
+  if (x < -60 || x > GAME_W+20) return;
+  ctx.fillStyle = '#222';
+  ctx.fillRect(x, y, 40, 28);
+  ctx.fillStyle = '#0f0';
+  ctx.font = '5px monospace';
+  ctx.fillText('♥ 72bpm', x+3, y+12);
+  // heartbeat line
+  ctx.strokeStyle = '#0f0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x+2, y+20);
+  ctx.lineTo(x+8, y+20);
+  ctx.lineTo(x+12,y+14);
+  ctx.lineTo(x+16,y+26);
+  ctx.lineTo(x+20,y+20);
+  ctx.lineTo(x+38,y+20);
+  ctx.stroke();
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAW PLAYER
+// ════════════════════════════════════════════════════════
+function drawPlayer() {
+  const px = Math.round(player.x - camX);
+  const py = Math.round(player.y);
+  if (px < -20 || px > GAME_W+20) return;
+
+  // Flash when invincible
+  if (invincible > 0 && Math.floor(invincible / 4) % 2 === 0) return;
+
+  ctx.save();
+  if (player.facing === -1) {
+    ctx.translate(px + player.w, 0);
+    ctx.scale(-1, 1);
+    drawDayaPixel(0, py);
+  } else {
+    drawDayaPixel(px, py);
+  }
+  ctx.restore();
+}
+
+function drawDayaPixel(x, y) {
+  const pw = 2; // pixel width
+  // Using a compact color-coded pixel art approach
+  const rows = [
+    //0123456789...
+    '....YYYY....',   // hair top
+    '...YYYYYY...',
+    '..YYBBYYY Y.',   // hair with dark roots
+    '..YBBBYYYY.',
+    '..YccccYYY.',   // face
+    '..YcEcEcY..',   // eyes (E=dark brown)
+    '..Ycccc Y..',
+    '..Ycsscy...',   // smile
+    '....cccc....',   // neck
+    '...mmmmmm..',   // scrubs top
+    '..mWmmmWm..',   // white trim
+    '..mmmmmmm..',
+    '.mmmmmmmm..',
+    '..mmmmmmm..',
+    '..mmmmmm...',
+    '..mcc.ccm..',   // legs
+    '..mcc.ccm..',
+    '..ppp.ppp..',   // shoes
+    '..ppp.ppp..',
+    '............',
+  ];
+  const C = {
+    Y:'#d4a820', y:'#c8920a',
+    B:'#3a1f00', b:'#fff8e1',
+    c:'#c8845a', E:'#3d1f00',
+    m:'#7b1a1a', W:'#ffffff',
+    s:'#c8845a',
+    p:'#9c27b0',
+    '.':null,' ':null,
+  };
+  rows.forEach((row, ry) => {
+    [...row].forEach((ch, rx) => {
+      const col = C[ch];
+      if (!col) return;
+      ctx.fillStyle = col;
+      ctx.fillRect(x + rx*pw, y + ry*pw, pw, pw);
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAW ENEMIES
+// ════════════════════════════════════════════════════════
+function drawEnemy(e) {
+  const ex = Math.round(e.x - camX);
+  const ey = Math.round(e.y);
+  if (ex < -20 || ex > GAME_W+20) return;
+
+  if (e.type === 'blob' || e.type === 'germ') {
+    // Bacteria blob — green blobby shape
+    ctx.fillStyle = e.type === 'germ' ? '#e53935' : '#43a047';
+    ctx.beginPath();
+    ctx.arc(ex+7, ey+7, 7, 0, Math.PI*2);
+    ctx.fill();
+    // Spikes
+    ctx.fillStyle = e.type === 'germ' ? '#b71c1c' : '#2e7d32';
+    for (let i=0; i<6; i++) {
+      const a = (i/6)*Math.PI*2 + animFrame*0.05;
+      ctx.beginPath();
+      ctx.arc(ex+7+Math.cos(a)*9, ey+7+Math.sin(a)*9, 2.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(ex+3, ey+5, 3, 3);
+    ctx.fillRect(ex+9, ey+5, 3, 3);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(ex+4, ey+6, 2, 2);
+    ctx.fillRect(ex+10,ey+6, 2, 2);
+  } else {
+    // IV cart — gray box with wheels
+    ctx.fillStyle = '#78909c';
+    ctx.fillRect(ex+1, ey, 12, 10);
+    ctx.fillStyle = '#b0bec5';
+    ctx.fillRect(ex+3, ey+1, 8, 8);
+    ctx.fillStyle = '#546e7a';
+    ctx.fillRect(ex+5, ey-8, 3, 8);   // pole
+    ctx.fillStyle = '#ff8f00';
+    ctx.beginPath(); ctx.arc(ex+6, ey-10, 3, 0, Math.PI*2); ctx.fill(); // bag
+    // wheels
+    ctx.fillStyle = '#37474f';
+    ctx.beginPath(); ctx.arc(ex+3,  ey+11, 2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex+11, ey+11, 2, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAW HEART & GOAL
+// ════════════════════════════════════════════════════════
+function drawGoal(g) {
+  const gx = Math.round(g.x - camX);
+  if (gx < -30 || gx > GAME_W+30) return;
+  // Glowing hospital entrance / door marker
+  ctx.fillStyle = 'rgba(255,215,0,0.3)';
+  ctx.fillRect(gx-4, g.y-4, 22, 36);
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 8px sans-serif';
+  ctx.fillText('🏥', gx, g.y+16);
+  // Arrow
+  ctx.fillStyle = '#ffd700';
+  ctx.font = '10px sans-serif';
+  const bounce = Math.sin(animFrame * 0.1) * 3;
+  ctx.fillText('▼', gx+2, g.y - 6 + bounce);
+}
+
+function drawHeartPickup(h) {
+  if (h.collected) return;
+  const hx = Math.round(h.x - camX);
+  if (hx < -20 || hx > GAME_W+20) return;
+  const bounce = Math.sin(animFrame * 0.12) * 3;
+  ctx.font = '16px serif';
+  ctx.fillText('💙', hx, h.y + bounce);
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAW HUD
+// ════════════════════════════════════════════════════════
+function drawHUD() {
+  // Lives
+  ctx.font = '10px sans-serif';
+  for (let i=0; i<MAX_LIVES; i++) {
+    ctx.fillText(i < lives ? '💙' : '🖤', 6 + i*14, 12);
+  }
+  // Level name
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(GAME_W-90, 2, 88, 14);
+  ctx.fillStyle = '#fff';
+  ctx.font = '7px sans-serif';
+  ctx.fillText('Lv' + currentLevel + ': ' + (level ? level.name : ''), GAME_W-87, 12);
+
+  // Heart indicator (level 2)
+  if (currentLevel === 2) {
+    ctx.font = '9px sans-serif';
+    ctx.fillText(heartCollected ? '💙 Got it!' : '💙 Find the heart!', 6, 24);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAW PLATFORMS
+// ════════════════════════════════════════════════════════
+function drawPlatforms() {
+  level.platforms.forEach(p => {
+    const px = p.x - camX;
+    if (px + p.w < 0 || px > GAME_W) return;
+    if (currentLevel === 1) {
+      // Ground = dusty road
+      ctx.fillStyle = p.y >= 200 ? '#b5a07a' : '#8B6914';
+      ctx.fillRect(px, p.y, p.w, p.h);
+      if (p.y < 200) {
+        ctx.fillStyle = '#5a3e0a';
+        ctx.fillRect(px, p.y, p.w, 2);
+      }
+    } else {
+      // Hospital floor tiles
+      ctx.fillStyle = p.y >= 200 ? '#dcdcdc' : '#b0bec5';
+      ctx.fillRect(px, p.y, p.w, p.h);
+      ctx.strokeStyle = '#aaa';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(px, p.y, p.w, p.h);
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  PHYSICS & COLLISION
+// ════════════════════════════════════════════════════════
+function updatePlayer(keys) {
+  // Horizontal
+  if (keys.left)  { player.vx = -SPEED; player.facing = -1; }
+  else if (keys.right) { player.vx =  SPEED; player.facing =  1; }
+  else player.vx = 0;
+
+  // Jump
+  if (keys.jump && player.onGround) {
+    player.vy = JUMP_FORCE;
+    player.onGround = false;
+  }
+
+  player.vy += GRAVITY;
+  player.x  += player.vx;
+  player.y  += player.vy;
+
+  // Clamp left
+  if (player.x < 0) player.x = 0;
+  // Clamp right
+  if (player.x + player.w > level.width) player.x = level.width - player.w;
+
+  // Fall off screen = lose a life
+  if (player.y > GAME_H + 20) {
+    takeDamage();
+    return;
+  }
+
+  player.onGround = false;
+  level.platforms.forEach(p => {
+    if (collideRect(player, p)) {
+      // Landing on top
+      if (player.vy >= 0 &&
+          player.y + player.h - player.vy <= p.y + 4) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      }
+      // Hitting sides
+      else if (player.vx > 0 && player.x + player.w - player.vx <= p.x + 4) {
+        player.x = p.x - player.w;
+        player.vx = 0;
+      } else if (player.vx < 0 && player.x - player.vx >= p.x + p.w - 4) {
+        player.x = p.x + p.w;
+        player.vx = 0;
+      }
+      // Hitting underside
+      else if (player.vy < 0) {
+        player.y = p.y + p.h;
+        player.vy = 1;
+      }
+    }
+  });
+
+  // Camera
+  camX = player.x - GAME_W/2 + player.w/2;
+  if (camX < 0) camX = 0;
+  if (camX > level.width - GAME_W) camX = level.width - GAME_W;
+
+  // Invincibility countdown
+  if (invincible > 0) invincible--;
+
+  animFrame++;
+}
+
+function collideRect(a, b) {
+  return a.x < b.x + b.w &&
+         a.x + a.w > b.x &&
+         a.y < b.y + b.h &&
+         a.y + a.h > b.y;
+}
+
+function updateEnemies() {
+  level.enemies.forEach(e => {
+    e.x += e.vx;
+    if (e.x <= e.startX || e.x + e.w >= e.endX) e.vx *= -1;
+
+    // Collision with player
+    if (invincible === 0 && collideRect(player, e)) {
+      takeDamage();
+    }
+  });
+}
+
+function takeDamage() {
+  lives--;
+  invincible = 90;  // ~1.5s invincibility
+  // Reset player position
+  player.x = Math.max(20, camX + 20);
+  player.y = 160;
+  player.vx = 0;
+  player.vy = 0;
+  if (lives <= 0) {
+    gameState = 'gameover';
+    showScreen('gameover-screen');
+  }
+}
+
+function checkHeartPickup() {
+  if (!level.heart || level.heart.collected) return;
+  if (collideRect(player, {x:level.heart.x, y:level.heart.y-14, w:16, h:16})) {
+    level.heart.collected = true;
+    heartCollected = true;
+  }
+}
+
+function checkGoal() {
+  const g = level.goal;
+  if (collideRect(player, {x:g.x, y:g.y, w:20, h:30})) {
+    if (currentLevel === 1) {
+      // Advance to level 2
+      startLevel(2);
+    } else if (currentLevel === 2) {
+      if (heartCollected) {
+        // Win!
+        gameState = 'win';
+        showScreen('win-screen');
+      } else {
+        // Can't finish without heart
+        // (message handled in HUD)
+      }
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  INPUT
+// ════════════════════════════════════════════════════════
+const keys = { left: false, right: false, jump: false };
+
+// Keyboard
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft'  || e.key === 'a') keys.left  = true;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+  if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') && !keys.jump) {
+    keys.jump = true;
+  }
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft'  || e.key === 'a') keys.left  = false;
+  if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+  if (e.key === 'ArrowUp'    || e.key === 'w' || e.key === ' ') keys.jump = false;
+});
+
+// Touch controls (drawn on canvas)
+const BTN = {
+  left:  { x:8,   y:GAME_H-40, w:36, h:36 },
+  right: { x:50,  y:GAME_H-40, w:36, h:36 },
+  jump:  { x:GAME_W-46, y:GAME_H-44, w:40, h:40 },
+};
+
+function drawTouchControls() {
+  ctx.globalAlpha = 0.45;
+  Object.entries(BTN).forEach(([name, b]) => {
+    ctx.fillStyle = name === 'jump' ? '#7b1a1a' : '#333';
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = name === 'jump' ? 'bold 14px sans-serif' : '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name==='left'?'◀':name==='right'?'▶':'▲', b.x+b.w/2, b.y+b.h/2+5);
+    ctx.textAlign = 'left';
+  });
+  ctx.globalAlpha = 1;
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const touch = e.touches ? e.touches[0] : e;
+  return {
+    x: (touch.clientX - rect.left) / scale,
+    y: (touch.clientY - rect.top)  / scale,
+  };
+}
+
+function insideBtn(pos, btn) {
+  return pos.x >= btn.x && pos.x <= btn.x+btn.w &&
+         pos.y >= btn.y && pos.y <= btn.y+btn.h;
+}
+
+const activeTouches = {};
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  [...e.changedTouches].forEach(t => {
+    const pos = { x:(t.clientX-canvas.getBoundingClientRect().left)/scale,
+                  y:(t.clientY-canvas.getBoundingClientRect().top)/scale };
+    activeTouches[t.identifier] = pos;
+    if (insideBtn(pos, BTN.left))  keys.left  = true;
+    if (insideBtn(pos, BTN.right)) keys.right = true;
+    if (insideBtn(pos, BTN.jump))  keys.jump  = true;
+  });
+}, {passive:false});
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  [...e.changedTouches].forEach(t => {
+    const pos = activeTouches[t.identifier];
+    if (!pos) return;
+    if (insideBtn(pos, BTN.left))  keys.left  = false;
+    if (insideBtn(pos, BTN.right)) keys.right = false;
+    if (insideBtn(pos, BTN.jump))  keys.jump  = false;
+    delete activeTouches[t.identifier];
+  });
+  // Safety: clear all if no touches left
+  if (e.touches.length === 0) {
+    keys.left = keys.right = keys.jump = false;
+  }
+}, {passive:false});
+
+// ════════════════════════════════════════════════════════
+//  MAIN GAME LOOP
+// ════════════════════════════════════════════════════════
+function gameLoop() {
+  requestAnimationFrame(gameLoop);
+  if (gameState !== 'playing') return;
+
+  ctx.clearRect(0, 0, GAME_W, GAME_H);
+
+  // BG
+  level.bgDraw(camX);
+
+  // Platforms
+  drawPlatforms();
+
+  // Heart pickup (level 2)
+  if (level.heart) drawHeartPickup(level.heart);
+
+  // Goal
+  drawGoal(level.goal);
+
+  // Enemies
+  level.enemies.forEach(drawEnemy);
+
+  // Player
+  drawPlayer();
+
+  // HUD
+  drawHUD();
+
+  // Touch controls
+  drawTouchControls();
+
+  // Update
+  updatePlayer(keys);
+  updateEnemies();
+  if (level.heart) checkHeartPickup();
+  checkGoal();
+
+  // Reset jump (so it needs re-press)
+  // Jump is kept held — we only jump once per press via onGround check
+}
+
+// ════════════════════════════════════════════════════════
+//  LEVEL START
+// ════════════════════════════════════════════════════════
+function deepCopyLevel(src) {
+  return JSON.parse(JSON.stringify(src));
+}
+
+function startLevel(n) {
+  currentLevel = n;
+  level = deepCopyLevel(LEVELS[n-1]);
+  level.bgDraw = LEVELS[n-1].bgDraw;  // restore function ref
+
+  player.x = 32;
+  player.y = 160;
+  player.vx = 0;
+  player.vy = 0;
+  player.facing = 1;
+  camX = 0;
+  heartCollected = false;
+  animFrame = 0;
+  keys.left = keys.right = keys.jump = false;
+
+  // Show level banner
+  const banner = document.getElementById('level-banner');
+  document.getElementById('banner-title').textContent = '📍 ' + level.name;
+  document.getElementById('banner-sub').textContent   = level.sub;
+  banner.classList.add('show');
+  setTimeout(() => banner.classList.remove('show'), 2500);
+}
+
+function startGame() {
+  lives = MAX_LIVES;
+  gameState = 'playing';
+  hideAllScreens();
+  startLevel(1);
+}
+
+// ════════════════════════════════════════════════════════
+//  SCREEN HELPERS
+// ════════════════════════════════════════════════════════
+function showScreen(id) {
+  hideAllScreens();
+  document.getElementById(id).classList.add('active');
+}
+function hideAllScreens() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+}
+
+// ════════════════════════════════════════════════════════
+//  BUTTONS
+// ════════════════════════════════════════════════════════
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('retry-btn').addEventListener('click', startGame);
+document.getElementById('play-again-btn').addEventListener('click', startGame);
+
+// ════════════════════════════════════════════════════════
+//  DAYANARA PHOTO
+// ════════════════════════════════════════════════════════
+const avatar = document.getElementById('daya-avatar');
+avatar.onerror = () => { avatar.style.display='none'; };
+avatar.src = 'data:image/jpeg;base64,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';
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+gameLoop();
+</script>
+</body>
+</html>
